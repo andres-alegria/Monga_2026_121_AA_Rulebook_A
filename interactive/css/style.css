@@ -421,8 +421,9 @@ button { font: inherit; color: inherit; }
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: none;       /* no scrollbar is drawn; the fade below marks that there is more */
 }
+.is-embedded .rb-card-scroll::-webkit-scrollbar { display: none; }
 .is-embedded .rb-card-scroll.has-below {
   -webkit-mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent);
   mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent);
