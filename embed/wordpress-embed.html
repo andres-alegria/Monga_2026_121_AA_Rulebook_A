@@ -1,25 +1,20 @@
 <!-- Deforestation rulebook: interactive map.
      Paste into a "Custom HTML" block in the WordPress post.
      Replace the address in src with the address of the Vercel deployment.
-     The frame resizes itself to the page inside it, so nothing is cut off and
-     nothing scrolls. This needs WordPress to keep the <script> below when the
-     post is saved; if it removes it, use wordpress-embed-no-script.html. -->
+
+     A plain iframe with a fixed height; no script. The page fills whatever height
+     the frame has: the detail card under the map takes the room that is left, and
+     scrolls its own text when a description is longer than the card.
+
+     Height, the same for phones and desktop:
+       1100px  recommended. On phones the three longest descriptions scroll inside
+               the card; at article width only the longest one does.
+       1200px  less scrolling (only the longest description, and only on phones),
+               more empty room in the card for the short descriptions.
+       1020px  the least that works. Below it the whole frame starts to scroll. -->
 <iframe
-  id="mongabay-rulebook"
   src="https://YOUR-PROJECT.vercel.app/"
   title="Deforestation rulebook: A fragmented global map"
-  scrolling="no"
-  style="display: block; width: 100%; height: 840px; border: 0;"
+  loading="lazy"
+  style="display: block; width: 100%; height: 1100px; border: 0;"
 ></iframe>
-<script>
-(function () {
-  var frame = document.getElementById("mongabay-rulebook");
-  var origin = new URL(frame.src).origin;
-  // The page inside the frame reports its own height; the frame follows it.
-  window.addEventListener("message", function (event) {
-    if (event.origin !== origin || event.source !== frame.contentWindow) return;
-    if (!event.data || event.data.type !== "rulebook:height") return;
-    frame.style.height = Math.ceil(event.data.height) + "px";
-  });
-})();
-</script>

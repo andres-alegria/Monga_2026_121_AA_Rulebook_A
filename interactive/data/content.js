@@ -23,6 +23,7 @@ window.RULEBOOK_CONTENT = {
     worldView: "World view",
     previous: "Previous",
     next: "Next",
+    scrollLabel: "Description, scrollable",
     count: "{n} of {total}"
   },
 

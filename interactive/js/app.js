@@ -41,7 +41,10 @@
   function fillClass(j) { return "rb-f--" + j.category + (j.proposed ? "-proposed" : ""); }
 
   document.documentElement.lang = TXT.lang || "en";
-  if (window.parent === window) document.body.classList.add("is-standalone");
+  // Inside an iframe the graphic fills the frame's fixed height and the detail card takes
+  // what is left, scrolling its own text. Opened on its own, the page simply grows.
+  var embedded = window.parent !== window;
+  document.documentElement.classList.add(embedded ? "is-embedded" : "is-standalone");
   document.title = TXT.title;
   root.textContent = "";
 
@@ -203,8 +206,10 @@
   cardNav.appendChild(prev);
   cardNav.appendChild(count);
   cardNav.appendChild(next);
-  body.appendChild(cardMain);
-  body.appendChild(cardText);
+  var cardScroll = el("div", "rb-card-scroll");   // the part that scrolls when the frame is short
+  cardScroll.appendChild(cardMain);
+  cardScroll.appendChild(cardText);
+  body.appendChild(cardScroll);
   body.appendChild(cardNav);
   card.appendChild(prompt);
   card.appendChild(body);
@@ -231,13 +236,34 @@
     cardDesc.textContent = j.description;
     cardStatus.hidden = !j.status;
     cardStatusText.textContent = j.status || "";
+    cardScroll.scrollTop = 0;
     count.textContent = TXT.ui.count
       .replace("{n}", TXT.jurisdictions.indexOf(j) + 1)
       .replace("{total}", TXT.jurisdictions.length);
     body.classList.remove("is-fresh");
     void body.offsetWidth;                    // restart the fade for the new text
     body.classList.add("is-fresh");
+    syncScroll();
   }
+
+  // The card scrolls its own text when the frame is too short for it: fade the edge that
+  // hides more, and let the keyboard reach it only while there is something to scroll.
+  function syncScroll() {
+    var over = cardScroll.scrollHeight - cardScroll.clientHeight > 1;
+    var top = cardScroll.scrollTop;
+    cardScroll.classList.toggle("has-above", over && top > 1);
+    cardScroll.classList.toggle("has-below", over && top + cardScroll.clientHeight < cardScroll.scrollHeight - 1);
+    if (over) {
+      cardScroll.tabIndex = 0;
+      cardScroll.setAttribute("role", "group");
+      cardScroll.setAttribute("aria-label", TXT.ui.scrollLabel || "");
+    } else {
+      cardScroll.removeAttribute("tabindex");
+      cardScroll.removeAttribute("role");
+      cardScroll.removeAttribute("aria-label");
+    }
+  }
+  cardScroll.addEventListener("scroll", syncScroll, { passive: true });
 
   function step(delta) {
     var list = TXT.jurisdictions;
@@ -354,18 +380,11 @@
     render();
   }
 
-  // When the page runs in an iframe, tell the host how tall it is so the frame can follow.
-  function reportHeight() {
-    if (window.parent === window) return;
-    window.parent.postMessage(
-      { type: "rulebook:height", height: Math.ceil(document.documentElement.getBoundingClientRect().height) }, "*");
-  }
-
   if ("ResizeObserver" in window) {
     new ResizeObserver(measure).observe(mapBox);
-    new ResizeObserver(reportHeight).observe(document.documentElement);
+    new ResizeObserver(syncScroll).observe(cardScroll);
   } else {
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", function () { measure(); syncScroll(); });
   }
 
   document.addEventListener("keydown", function (e) {

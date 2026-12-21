@@ -68,7 +68,7 @@ button { font: inherit; color: inherit; }
 
 /* ---- page shell ---- */
 /* opened on its own rather than inside an article: give the graphic a margin */
-.is-standalone { padding: 20px 16px; }
+.is-standalone body { padding: 20px 16px; }
 
 .rb {
   container-type: inline-size;
@@ -315,7 +315,8 @@ button { font: inherit; color: inherit; }
 
 .rb-card-prompt { margin: 0; font-size: 15px; }
 
-.rb-card-body { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.rb-card-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.rb-card-scroll { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .rb-card-body.is-fresh { animation: rb-fade 220ms ease; }
 @keyframes rb-fade { from { opacity: 0; } }
 
@@ -389,6 +390,54 @@ button { font: inherit; color: inherit; }
 }
 .rb-source.rb-note { margin-top: 2px; }
 
+/* ---- inside an iframe: the graphic fills a frame of fixed height ----
+   Everything keeps its own height except the detail card, which takes what is left.
+   When a description is longer than the card, the text scrolls and the rest stays put. */
+.is-embedded,
+.is-embedded body { height: 100%; }
+
+.is-embedded .rb {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: 2px;
+}
+.is-embedded .rb > * { flex: none; }
+
+.is-embedded .rb-card {
+  flex: 1 1 0;
+  min-height: 230px;           /* adjust the smallest the card may get here; a shorter frame scrolls */
+  display: flex;
+  flex-direction: column;
+}
+.is-embedded .rb-card-prompt { margin: auto; max-width: 22em; text-align: center; text-wrap: balance; }
+.is-embedded .rb-card-body {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;        /* text that scrolls, then previous / next */
+}
+.is-embedded .rb-card-scroll {
+  --fade: 28px;                /* adjust the length of the scroll fade here */
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.is-embedded .rb-card-scroll.has-below {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent);
+}
+.is-embedded .rb-card-scroll.has-above {
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade));
+  mask-image: linear-gradient(transparent, #000 var(--fade));
+}
+.is-embedded .rb-card-scroll.has-above.has-below {
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+.rb-card-scroll:focus { outline: none; }
+.rb-card-scroll:focus-visible { outline: 2px solid var(--emerald-green); outline-offset: 4px; border-radius: 4px; }
+
 /* ---- keyboard focus ---- */
 .rb button:focus { outline: none; }
 .rb button:focus-visible { box-shadow: var(--focus-ring); }
@@ -416,8 +465,8 @@ button { font: inherit; color: inherit; }
   .rb-label { display: block; }
 
   .rb-card { padding: 20px 24px; }
-  .rb-card-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; }
-  .rb-card-nav { grid-column: 1 / -1; }
+  .rb-card-body { gap: 16px; }
+  .rb-card-scroll { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; }
   .rb-card-name { font-size: 30px; }
 }
 
