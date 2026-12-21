@@ -1,0 +1,427 @@
+/* Deforestation rulebook: A fragmented global map
+   Colours, type and radii follow the Mongabay design system tokens. */
+
+:root {
+  /* ---- brand colours: adjust here ---- */
+  --pine-green: #092f29;       /* ink: all text, selected state */
+  --title-ink: #102f29;        /* title, as on the static graphics */
+  --deck-ink: #788986;         /* deck under the title, as on the static graphics */
+  --pine-green-tone: #92a3a0;  /* source line, map frame */
+  --emerald-green: #006a54;    /* keyboard focus ring */
+  --off-white: #eef0f0;        /* card ground */
+  --medium-gray: #d9d9d9;      /* button outlines */
+  --surface: #ffffff;          /* page background */
+  --line: rgba(15, 54, 46, 0.078);  /* hairline dividers */
+
+  /* ---- map base: adjust here ---- */
+  --map-ocean: #568e98;
+  --map-land: #d7d7d7;
+  --map-boundary: #748985;
+  --map-frame: var(--pine-green-tone);
+
+  /* ---- category colours: adjust here ---- */
+  --market: #4b283c;           /* eggplant-purple */
+  --agenda: #547a2d;           /* pear-green-tone */
+  --national: #e8a643;         /* tiger-orange */
+
+  /* ---- hatch for "proposed or not yet defined": adjust here ----
+     Light lines over the category colour, the same on the map and in the card swatch. */
+  --hatch-color: #fcfcfc;
+  --hatch-gap: 5px;            /* distance from one line to the next */
+  --hatch-line: 1.5px;         /* line weight */
+
+  /* ---- type: adjust font families here ---- */
+  --serif: "Rowan", Merriweather, Georgia, serif;
+  --sans: "Public Sans", Helvetica, Arial, sans-serif;
+
+  /* ---- shape: adjust radii here ---- */
+  --radius-frame: 10px;        /* map frame */
+  --radius-card: 12px;         /* detail card */
+  --radius-pill: 40px;         /* name buttons, map labels */
+  --radius-swatch: 4px;        /* legend swatches */
+
+  /* ---- motion: adjust interface timing here (the map flight is set in js/app.js) ---- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-press: 140ms;
+  --t-state: 180ms;
+
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--emerald-green);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--pine-green);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; color: inherit; }
+
+[hidden] { display: none !important; }
+
+/* ---- page shell ---- */
+/* opened on its own rather than inside an article: give the graphic a margin */
+.is-standalone { padding: 20px 16px; }
+
+.rb {
+  container-type: inline-size;
+  max-width: 980px;            /* adjust the widest the graphic may grow here */
+  margin: 0 auto;
+  padding: 4px 0 8px;
+}
+
+.rb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 26px;             /* adjust title size here (phones); the deck and logo scale from it */
+}
+
+/* Header proportions follow the 1350 x 1080 static graphics: title 50px, deck under the
+   title 33px, lizard mark 40px. Sizes below are those ratios of the title size. */
+.rb-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1em;
+  line-height: 1.1;
+  color: var(--title-ink);
+  text-wrap: balance;
+}
+
+.rb-deck {
+  margin: 0.3em 0 0;
+  max-width: 34em;
+  font-size: 0.66em;           /* adjust deck size here (33 / 50 of the title) */
+  line-height: 1.25;
+  color: var(--deck-ink);
+  text-wrap: pretty;
+}
+
+.rb-logo {
+  flex: none;
+  width: 0.8em;                /* adjust logo size here (40 / 50 of the title) */
+  height: 0.8em;
+  margin-top: 0.15em;          /* centres the mark on the first line of the title */
+}
+
+/* ---- legend that is also the index of jurisdictions ---- */
+.rb-key { margin: 16px 0 12px; }
+
+.rb-key-group {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.rb-key-cat {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;             /* adjust legend label size here */
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+.rb-swatch {
+  flex: none;
+  width: 18px;                 /* adjust legend swatch size here */
+  height: 18px;
+  margin-top: 1px;
+  border-radius: var(--radius-swatch);
+}
+.rb-swatch--market { background: var(--market); }
+.rb-swatch--agenda { background: var(--agenda); }
+.rb-swatch--national { background: var(--national); }
+.rb-key-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-name {
+  min-height: 34px;
+  padding: 5px 13px;
+  border: 1px solid var(--medium-gray);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 15px;             /* adjust name button size here */
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color var(--t-state) ease, border-color var(--t-state) ease,
+    color var(--t-state) ease, scale var(--t-press) var(--ease-out);
+}
+.rb-name:active { scale: 0.97; }
+.rb-name[aria-pressed="true"] {
+  background: var(--pine-green);
+  border-color: var(--pine-green);
+  color: var(--off-white);
+}
+
+/* ---- map ---- */
+.rb-map {
+  position: relative;
+  aspect-ratio: 16 / 9;        /* phones: a taller frame, cropped to the ten jurisdictions */
+  overflow: hidden;
+  border: 2px solid var(--map-frame);
+  border-radius: var(--radius-frame);
+  background: var(--map-ocean);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rb-c {
+  fill: var(--map-land);
+  stroke: var(--map-land);     /* a hairline in the fill colour closes the seams between neighbours */
+  stroke-width: 0.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.rb-c[data-j] { cursor: pointer; }
+
+.rb-f--market { fill: var(--market); stroke: var(--market); }
+.rb-f--agenda { fill: var(--agenda); stroke: var(--agenda); }
+.rb-f--national { fill: var(--national); stroke: var(--national); }
+.rb-f--market-proposed { fill: url(#rb-hatch-market); stroke: var(--market); }
+.rb-f--agenda-proposed { fill: url(#rb-hatch-agenda); stroke: var(--agenda); }
+.rb-f--national-proposed { fill: url(#rb-hatch-national); stroke: var(--national); }
+
+.rb-hatch-bg--market { fill: var(--market); }
+.rb-hatch-bg--agenda { fill: var(--agenda); }
+.rb-hatch-bg--national { fill: var(--national); }
+.rb-hatch-line { stroke: var(--hatch-color); stroke-width: var(--hatch-line); }
+
+/* international boundaries, by UN line type */
+.rb-b {
+  fill: none;
+  stroke: var(--map-boundary);
+  stroke-width: 0.6px;         /* adjust boundary weight here */
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.rb-b--dashed { stroke-dasharray: 3 2; }
+.rb-b--dotted { stroke-dasharray: 0.6 2.2; stroke-linecap: round; }
+
+.rb-outline {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-state) ease;
+}
+.rb-outline path {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.rb-outline-case { stroke: #fcfcfc; stroke-width: 3.5px; }           /* adjust outline casing here */
+.rb-outline-line { stroke: var(--pine-green); stroke-width: 1.5px; }  /* adjust selected-outline weight here */
+.rb-outline.is-selected { opacity: 1; }
+
+/* ---- map labels: country names are the only capitals on the map ---- */
+.rb-labels { position: absolute; inset: 0; pointer-events: none; }
+
+.rb-label {
+  --lead: 14px;                /* adjust leader length here */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  display: none;               /* phones: only the selected jurisdiction is labelled */
+}
+.rb-label.is-selected { display: block; }
+
+.rb-chip {
+  position: absolute;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fcfcfc;
+  color: var(--pine-green);
+  font-size: 11px;             /* adjust map label size here */
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--t-state) ease, color var(--t-state) ease,
+    scale var(--t-press) var(--ease-out);
+}
+.rb-chip:active { scale: 0.97; }
+.rb-label.is-selected .rb-chip { background: var(--pine-green); color: var(--off-white); }
+
+.rb-label[data-dir="center"] .rb-chip { translate: -50% -50%; }
+.rb-label[data-dir="left"] .rb-chip { right: var(--lead); translate: 0 -50%; }
+.rb-label[data-dir="right"] .rb-chip { left: var(--lead); translate: 0 -50%; }
+.rb-label[data-dir="down"] .rb-chip { top: var(--lead); translate: -50% 0; }
+.rb-label[data-dir="up"] .rb-chip { bottom: var(--lead); translate: -50% 0; }
+
+.rb-leader { position: absolute; background: var(--pine-green); }
+.rb-label[data-dir="center"] .rb-leader { display: none; }
+.rb-label[data-dir="left"] .rb-leader { right: 0; top: -0.5px; width: var(--lead); height: 1px; }
+.rb-label[data-dir="right"] .rb-leader { left: 0; top: -0.5px; width: var(--lead); height: 1px; }
+.rb-label[data-dir="down"] .rb-leader { top: 0; left: -0.5px; width: 1px; height: var(--lead); }
+.rb-label[data-dir="up"] .rb-leader { bottom: 0; left: -0.5px; width: 1px; height: var(--lead); }
+
+.rb-reset {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-height: 32px;
+  padding: 5px 13px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fcfcfc;
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--t-state) ease, visibility 0s linear var(--t-state),
+    scale var(--t-press) var(--ease-out);
+}
+.rb-reset.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.rb-reset:active { scale: 0.97; }
+
+/* ---- detail card ---- */
+.rb-card {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  background: var(--off-white);
+}
+
+.rb-card-prompt { margin: 0; font-size: 15px; }
+
+.rb-card-body { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.rb-card-body.is-fresh { animation: rb-fade 220ms ease; }
+@keyframes rb-fade { from { opacity: 0; } }
+
+.rb-card-cat {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.rb-card-cat span:last-child { padding-top: 0.5px; }
+.rb-card-cat .rb-swatch { width: 18px; height: 18px; margin-top: 0; }   /* adjust card swatch size here */
+
+/* the card swatch repeats the map: the same hatch when the measure is proposed or not yet defined */
+.rb-swatch.is-proposed {
+  background-image: repeating-linear-gradient(135deg,
+    var(--hatch-color) 0 var(--hatch-line), transparent var(--hatch-line) var(--hatch-gap));
+}
+
+.rb-card-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 26px;             /* adjust card headline size here */
+  line-height: 1.15;
+}
+
+.rb-card-measure { margin: 4px 0 0; font-size: 16px; line-height: 1.35; }
+
+.rb-card-desc { margin: 0; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+
+.rb-card-status {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.rb-card-status-label { margin: 0 0 2px; font-size: 12px; line-height: 1.3; font-weight: 600; }
+.rb-card-status-text { margin: 0; font-size: 15px; line-height: 1.45; }
+
+.rb-card-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.rb-card-count { font-size: 13px; font-variant-numeric: tabular-nums; }
+.rb-step {
+  min-height: 34px;
+  padding: 5px 13px;
+  border: 1px solid var(--pine-green);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color var(--t-state) ease, color var(--t-state) ease,
+    scale var(--t-press) var(--ease-out);
+}
+.rb-step:active { scale: 0.97; }
+
+.rb-source {
+  margin: 12px 0 0;
+  font-size: 14px;             /* adjust source line size here */
+  line-height: 1.4;
+  color: var(--pine-green-tone);
+}
+.rb-source.rb-note { margin-top: 2px; }
+
+/* ---- keyboard focus ---- */
+.rb button:focus { outline: none; }
+.rb button:focus-visible { box-shadow: var(--focus-ring); }
+
+/* ---- hover, for devices that really hover ---- */
+@media (hover: hover) and (pointer: fine) {
+  .rb-name:hover { border-color: var(--pine-green); }
+  .rb-chip:hover, .rb-reset:hover { background: var(--off-white); }
+  .rb-label.is-selected .rb-chip:hover { background: var(--pine-green); }
+  .rb-step:hover { background: var(--pine-green); color: var(--off-white); }
+  .rb-outline.is-hovered { opacity: 0.55; }
+  .rb-outline.is-selected.is-hovered { opacity: 1; }
+}
+
+/* ---- article column and wider ---- */
+@container (min-width: 560px) {
+  .rb-head { font-size: 32px; }                      /* adjust title size here (desktop) */
+
+  .rb-key-group { grid-template-columns: 19em 1fr; gap: 6px 20px; align-items: center; padding: 8px 0; }
+  .rb-key-cat { align-items: center; }
+  .rb-key-cat .rb-swatch { margin-top: 0; }
+  .rb-name { min-height: 30px; padding: 3px 12px; }
+
+  .rb-map { aspect-ratio: var(--map-aspect, 1000 / 420); }   /* the whole world, Antarctica cropped; set from the map data */
+  .rb-label { display: block; }
+
+  .rb-card { padding: 20px 24px; }
+  .rb-card-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; }
+  .rb-card-nav { grid-column: 1 / -1; }
+  .rb-card-name { font-size: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-name, .rb-chip, .rb-reset, .rb-step { transition-property: background-color, border-color, color, opacity; }
+  .rb-name:active, .rb-chip:active, .rb-reset:active, .rb-step:active { scale: 1; }
+}
